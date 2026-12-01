@@ -40,8 +40,14 @@ bool canvas[fieldDimension][fieldDimension] = {false};
 int cursorX = 0;
 int cursorY = 0;
 
+unsigned long lastMoveTime = 0;
+const unsigned long moveInterval = 180;
+
+
 LedControl lc = LedControl(DATA, CLK, LOAD, 1);
+
 void debounceFunc(Button &btn);
+void handleJoystic();
 
 void setup() {
     pinMode(VR_X, INPUT);
@@ -101,4 +107,38 @@ void debounceFunc(Button &btn) {
     }
   }
   btn.lastReading = reading;
+}
+
+void handleJoystick() {
+  if (millis() - lastMoveTime < moveInterval) return;
+
+  int valX = analogRead(VR_X);
+  int valY = analogRead(VR_Y);
+  bool moved = false;
+
+  // East
+  if (valX >= 712) {
+    cursorX = (cursorX + 1) % fieldDimension;
+    moved = true;
+  }
+  // West
+  else if (valX <= 312) {
+    cursorX = (cursorX - 1 + fieldDimension) % fieldDimension;
+    moved = true;
+  }
+
+  // South
+  if (valY >= 712) {
+    cursorY = (cursorY + 1) % fieldDimension;
+    moved = true;
+  }
+  // North
+  else if (valY <= 312) {
+    cursorY = (cursorY - 1 + fieldDimension) % fieldDimension;
+    moved = true;
+  }
+
+  if (moved) {
+    lastMoveTime = millis();
+  }
 }
