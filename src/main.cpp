@@ -13,6 +13,9 @@
 #define BTN2 9
 #define BTN3 10
 
+#define rPin 12
+#define gPin 13
+
 const unsigned long debounceTime = 30;
 
 struct Button {
@@ -61,6 +64,9 @@ void setup() {
     pinMode(BTN1, INPUT_PULLUP);
     pinMode(BTN2, INPUT_PULLUP);
     pinMode(BTN3, INPUT_PULLUP);
+
+    pinMode(gPin, OUTPUT);
+    pinMode(rPin, OUTPUT);
 
     lc.shutdown(0, false);
     lc.setIntensity(0, 8);
