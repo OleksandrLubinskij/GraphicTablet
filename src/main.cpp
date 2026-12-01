@@ -1,8 +1,8 @@
 #include <Arduino.h>
 #include <LedControl.h>
 
-#define VR_X A0
-#define VR_Y A1
+#define VR_X A1
+#define VR_Y A0
 #define SW 7
 
 #define DATA 2 
@@ -41,13 +41,17 @@ int cursorX = 0;
 int cursorY = 0;
 
 unsigned long lastMoveTime = 0;
-const unsigned long moveInterval = 180;
+const unsigned long moveInterval = 500;
 
+unsigned long lastBlinkTime = 0;
+const unsigned long blinkInterval = 250;
+bool cursorBlinkState = false;
 
 LedControl lc = LedControl(DATA, CLK, LOAD, 1);
 
 void debounceFunc(Button &btn);
-void handleJoystic();
+void handleJoystick();
+void renderDisplay();
 
 void setup() {
     pinMode(VR_X, INPUT);
@@ -64,6 +68,8 @@ void setup() {
 }
 
 void loop() {
+    handleJoystick();
+    renderDisplay();
     debounceFunc(drawModeBtn);
     debounceFunc(eraseModeBtn);
     debounceFunc(fullEraseBtn);
@@ -91,6 +97,7 @@ void loop() {
 
         }
     }
+
 }
 
 void debounceFunc(Button &btn) {
@@ -129,16 +136,35 @@ void handleJoystick() {
 
   // South
   if (valY >= 712) {
-    cursorY = (cursorY + 1) % fieldDimension;
+    cursorY = (cursorY - 1 + fieldDimension) % fieldDimension;
     moved = true;
   }
   // North
   else if (valY <= 312) {
-    cursorY = (cursorY - 1 + fieldDimension) % fieldDimension;
+    cursorY = (cursorY + 1) % fieldDimension;
     moved = true;
   }
 
   if (moved) {
     lastMoveTime = millis();
+  }
+}
+
+void renderDisplay() {
+  if (millis() - lastBlinkTime >= blinkInterval) {
+    lastBlinkTime = millis();
+    cursorBlinkState = !cursorBlinkState;
+  }
+
+  for (int row = 0; row < fieldDimension; row++) {
+    for (int col = 0; col < fieldDimension; col++) {
+      bool ledState = canvas[row][col];
+
+      if (row == cursorY && col == cursorX && cursorBlinkState) {
+        ledState = !ledState;
+      }
+
+      lc.setLed(0, row, col, ledState);
+    }
   }
 }
