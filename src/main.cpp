@@ -5,7 +5,7 @@
 #define VR_Y A0
 #define SW 7
 
-#define DATA 2 
+#define DATA 2
 #define LOAD 3
 #define CLK 4
 
@@ -18,7 +18,8 @@
 
 const unsigned long debounceTime = 30;
 
-struct Button {
+struct Button
+{
   int pin;
   int lastReading;
   int stableState;
@@ -26,20 +27,21 @@ struct Button {
   bool flag;
 };
 
-enum Mode {
-    MODE_DRAW,
-    MODE_ERASE
+enum Mode
+{
+  MODE_DRAW,
+  MODE_ERASE
 };
 
 Mode currentMode = MODE_DRAW;
 
 Button drawModeBtn = {BTN1, HIGH, HIGH, 0, false};
-Button eraseModeBtn   = {BTN2, HIGH, HIGH, 0, false};
-Button fullEraseBtn   = {BTN3, HIGH, HIGH, 0, false};
-Button actionBtn    = {SW,   HIGH, HIGH, 0, false};
+Button eraseModeBtn = {BTN2, HIGH, HIGH, 0, false};
+Button fullEraseBtn = {BTN3, HIGH, HIGH, 0, false};
+Button actionBtn = {SW, HIGH, HIGH, 0, false};
 
 const int fieldDimension = 8;
-bool canvas[fieldDimension][fieldDimension] = {false};
+byte canvas[fieldDimension] = {0};
 int cursorX = 0;
 int cursorY = 0;
 
@@ -56,65 +58,84 @@ void debounceFunc(Button &btn);
 void handleJoystick();
 void renderDisplay();
 
-void setup() {
-    pinMode(VR_X, INPUT);
-    pinMode(VR_Y, INPUT);
-    pinMode(SW, INPUT_PULLUP);
+void setup()
+{
+  pinMode(VR_X, INPUT);
+  pinMode(VR_Y, INPUT);
+  pinMode(SW, INPUT_PULLUP);
 
-    pinMode(BTN1, INPUT_PULLUP);
-    pinMode(BTN2, INPUT_PULLUP);
-    pinMode(BTN3, INPUT_PULLUP);
+  pinMode(BTN1, INPUT_PULLUP);
+  pinMode(BTN2, INPUT_PULLUP);
+  pinMode(BTN3, INPUT_PULLUP);
 
-    pinMode(gPin, OUTPUT);
-    pinMode(rPin, OUTPUT);
+  pinMode(gPin, OUTPUT);
+  pinMode(rPin, OUTPUT);
 
-    lc.shutdown(0, false);
-    lc.setIntensity(0, 8);
-    lc.clearDisplay(0);
+  lc.shutdown(0, false);
+  lc.setIntensity(0, 8);
+  lc.clearDisplay(0);
+  digitalWrite(gPin, HIGH);
 }
 
-void loop() {
-    handleJoystick();
-    renderDisplay();
-    debounceFunc(drawModeBtn);
-    debounceFunc(eraseModeBtn);
-    debounceFunc(fullEraseBtn);
-    debounceFunc(actionBtn);
+void loop()
+{
+  handleJoystick();
+  renderDisplay();
+  debounceFunc(drawModeBtn);
+  debounceFunc(eraseModeBtn);
+  debounceFunc(fullEraseBtn);
+  debounceFunc(actionBtn);
 
-    if (drawModeBtn.flag) {
-        drawModeBtn.flag = false;
-        currentMode = MODE_DRAW;
+  if (drawModeBtn.flag)
+  {
+    drawModeBtn.flag = false;
+    currentMode = MODE_DRAW;
+    digitalWrite(rPin, LOW);
+    digitalWrite(gPin, HIGH);
+  }
+
+  if (eraseModeBtn.flag)
+  {
+    eraseModeBtn.flag = false;
+    currentMode = MODE_ERASE;
+    digitalWrite(gPin, LOW);
+    digitalWrite(rPin, HIGH);
+  }
+
+  if (fullEraseBtn.flag)
+  {
+    fullEraseBtn.flag = false;
+    memset(canvas, 0, sizeof(canvas));
+  }
+
+  if (actionBtn.flag)
+  {
+    actionBtn.flag = false;
+    if (currentMode == MODE_DRAW)
+    {
+      bitSet(canvas[cursorY], cursorX);
     }
-
-    if (eraseModeBtn.flag) {
-        eraseModeBtn.flag = false;
-        currentMode = MODE_ERASE;
+    else if (currentMode == MODE_ERASE)
+    {
+      bitClear(canvas[cursorY], cursorX);
     }
-
-    if (fullEraseBtn.flag) {
-        fullEraseBtn.flag = false;
-    }
-
-    if (actionBtn.flag) {
-        actionBtn.flag = false;
-        if (currentMode == MODE_DRAW) {
-
-        } else if (currentMode == MODE_ERASE) {
-
-        }
-    }
-
+  }
 }
 
-void debounceFunc(Button &btn) {
+void debounceFunc(Button &btn)
+{
   int reading = digitalRead(btn.pin);
-  if (reading != btn.lastReading) {
+  if (reading != btn.lastReading)
+  {
     btn.lastChange = millis();
   }
-  if (millis() - btn.lastChange >= debounceTime) {
-    if (reading != btn.stableState) {
+  if (millis() - btn.lastChange >= debounceTime)
+  {
+    if (reading != btn.stableState)
+    {
       btn.stableState = reading;
-      if (btn.stableState == LOW) {
+      if (btn.stableState == LOW)
+      {
         btn.flag = true;
       }
     }
@@ -122,55 +143,65 @@ void debounceFunc(Button &btn) {
   btn.lastReading = reading;
 }
 
-void handleJoystick() {
-  if (millis() - lastMoveTime < moveInterval) return;
+void handleJoystick()
+{
+  if (millis() - lastMoveTime < moveInterval)
+    return;
 
   int valX = analogRead(VR_X);
   int valY = analogRead(VR_Y);
   bool moved = false;
 
   // East
-  if (valX >= 712) {
-    cursorX = (cursorX + 1) % fieldDimension;
-    moved = true;
-  }
-  // West
-  else if (valX <= 312) {
-    cursorX = (cursorX - 1 + fieldDimension) % fieldDimension;
-    moved = true;
-  }
-
-  // South
-  if (valY >= 712) {
+  if (valX >= 712)
+  {
     cursorY = (cursorY - 1 + fieldDimension) % fieldDimension;
     moved = true;
   }
-  // North
-  else if (valY <= 312) {
+  // West
+  else if (valX <= 312)
+  {
     cursorY = (cursorY + 1) % fieldDimension;
     moved = true;
   }
 
-  if (moved) {
+  // South
+  if (valY >= 712)
+  {
+    cursorX = (cursorX + 1) % fieldDimension;
+    moved = true;
+  }
+  // North
+  else if (valY <= 312)
+  {
+    cursorX = (cursorX - 1 + fieldDimension) % fieldDimension;
+
+    moved = true;
+  }
+
+  if (moved)
+  {
     lastMoveTime = millis();
   }
 }
 
-void renderDisplay() {
-  if (millis() - lastBlinkTime >= blinkInterval) {
+void renderDisplay()
+{
+  if (millis() - lastBlinkTime >= blinkInterval)
+  {
     lastBlinkTime = millis();
     cursorBlinkState = !cursorBlinkState;
   }
 
-  for (int row = 0; row < fieldDimension; row++) {
-    for (int col = 0; col < fieldDimension; col++) {
-      bool ledState = canvas[row][col];
+  for (int row = 0; row < fieldDimension; row++)
+  {
+    byte rowData = canvas[row];
 
-      if (row == cursorY && col == cursorX && cursorBlinkState) {
-        ledState = !ledState;
-      }
-
-      lc.setLed(0, row, col, ledState);
+    if (row == cursorY && cursorBlinkState)
+    {
+      rowData ^= (1 << cursorX);
     }
+
+    lc.setRow(0, row, rowData);
   }
 }
